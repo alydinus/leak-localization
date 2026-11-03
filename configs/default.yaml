@@ -1,0 +1,45 @@
+# Single source of truth for experiment settings. Every script loads this file;
+# override with --config <path>.
+seed: 42
+
+signal:
+  fs: 8000            # Hz, native rate of the hydrophone recordings
+  band: [100, 2000]   # Hz, band-pass applied before TDOA estimation
+  filter_order: 4
+  window: 4096        # samples per analysis window (0.512 s at 8 kHz)
+  hop: 2048           # samples between windows on real recordings
+
+real:
+  root: data/raw/Hydrophone
+  # The dataset does not publish the H1-H2 pipe path length. The paper only
+  # says the hydrophones are "symmetrical to the leak location", so the leak
+  # sits at the midpoint and the true TDOA is 0. Localization error is then
+  # c*|tau|/2 and does not depend on this value; it only bounds the lag search.
+  sensor_spacing_m: 20.0
+  material: pvc_150_sch80
+
+split:
+  # Split by (topology, leak type) group, never by window, so no recording
+  # contributes windows to two splits.
+  train: [BR_CC, BR_GL, LO_LC, LO_OL, BR_NL]
+  val:   [BR_LC, LO_CC]
+  test:  [BR_OL, LO_GL, LO_NL]
+
+synthetic:
+  out_dir: data/synthetic
+  n_train: 10000
+  n_val: 1000
+  n_test: 2000
+  spacing_m: [10.0, 60.0]
+  snr_db: [-10.0, 20.0]
+  noise_kinds: [white, pink, real]
+  # Fraction of each background-noise recording reserved for train/val
+  # scenarios; the remainder is used only for test scenarios.
+  noise_train_fraction: 0.6
+
+baseline:
+  methods: [cc, phat, scot]
+  snr_sweep: [-10, 20, 2]   # start, stop (inclusive), step in dB
+  sweep_scenarios: 300
+  latency_windows: 200
+  c_scale: [0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2]
