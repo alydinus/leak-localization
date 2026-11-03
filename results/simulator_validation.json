@@ -1,0 +1,27 @@
+{
+  "label_check": {
+    "cc": {
+      "n": 500,
+      "median_abs_err_samples": 0.016471871527801857,
+      "share_within_1_sample": 0.998
+    },
+    "phat": {
+      "n": 500,
+      "median_abs_err_samples": 0.08200243790552897,
+      "share_within_1_sample": 0.798
+    }
+  },
+  "spectra": {
+    "logpsd_pearson_r": 0.8537827466189383,
+    "log_spectral_distance_db": 4.5893635749816895,
+    "real_vs_noleak_lsd_db": 1.4313437938690186,
+    "coherence_in_band_real": 0.018994875252246857,
+    "coherence_in_band_sim": 0.015702329576015472,
+    "real_snr_db_median": 4.247644424438477,
+    "real_snr_db_iqr": [
+      -1.039966106414795,
+      8.312814712524414
+    ],
+    "real_share_without_excess_power": 0.4148936170212766
+  }
+}
