@@ -30,7 +30,7 @@ from leakloc.data.preprocess import band_power
 from leakloc.eval.metrics import error_cdf, snr_threshold, summarize_errors
 from leakloc.eval.runner import real_setup, scenario_from_row
 from leakloc.physics import tdoa_to_position
-from leakloc.sim.simulator import NoiseBank, PipeSimulator, propagation_paths, sample_scenario
+from leakloc.sim.simulator import NoiseBank, PipeSimulator, noise_banks, propagation_paths, sample_scenario, sample_seed
 from leakloc.tdoa.baseline import GCCBaseline
 from leakloc.tracking import Run
 
@@ -44,7 +44,7 @@ def snr_levels(cfg):
 
 def sweep_synthetic(cfg, methods):
     """Same scenarios and waveforms at every SNR; only the mixing ratio changes."""
-    from generate_synthetic import noise_banks, sample_seed
+    # using leakloc.sim.simulator.{noise_banks,sample_seed}
 
     sig, syn = cfg["signal"], cfg["synthetic"]
     sim = PipeSimulator(sig["fs"], sig["window"], tuple(sig["band"]), noise_banks(cfg)["test"])
@@ -146,7 +146,7 @@ def classify_failures(df: pd.DataFrame, fs: int, tol_s: float = 0.5e-3) -> pd.Da
 
 
 def main():
-    sys.path.insert(0, str(resolve("scripts")))  # for generate_synthetic helpers
+    # no sys.path hack needed
     ap = argparse.ArgumentParser()
     ap.add_argument("--config")
     args = ap.parse_args()

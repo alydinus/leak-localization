@@ -43,3 +43,32 @@ baseline:
   sweep_scenarios: 300
   latency_windows: 200
   c_scale: [0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2]
+
+deep_gcc:
+  out_dir: results/deep_gcc
+  time_channels: 2
+  time_kernel: 15
+  spec_hidden: 16
+  spec_masks: 2
+  spec_stride: 8
+  lag_hidden: 16
+  lag_kernel: 7
+  lag_blocks: 3
+  lag_stride: 2
+  soft_window_radius: 4
+  soft_temp: 12.0
+  # Training hyperparameters (Phase 3: Weeks 6-7)
+  batch_size: 128
+  epochs: 12
+  finetune_epochs: 6
+  lr: 0.003
+  finetune_lr: 0.0008
+  weight_decay: 0.0001
+  sigma_samples: 1.5
+  huber_delta_ms: 0.5
+  reg_weight: 0.5
+  # Week 7 augmentations (closing simulator-to-real coherence gap)
+  swap_prob: 0.5
+  coherence_drop_prob: 0.5
+  interferer_prob: 0.35
+  gain_jitter_db: 2.0

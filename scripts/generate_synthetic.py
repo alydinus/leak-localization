@@ -13,23 +13,16 @@ import numpy as np
 import pandas as pd
 
 from leakloc.config import load_config, resolve
-from leakloc.data.dataset import background_noise_paths, load_raw
-from leakloc.sim.simulator import REFLECTION_HEAVY, NoiseBank, PipeSimulator, reflection_ratio, sample_scenario
-
-SPLIT_OFFSET = {"train": 0, "val": 1_000_000, "test": 2_000_000}
-
-
-def noise_banks(cfg) -> dict[str, NoiseBank]:
-    """Background noise split in time: the head goes to train/val, the tail to test."""
-    frac = cfg["synthetic"]["noise_train_fraction"]
-    recs = [load_raw(p) for p in background_noise_paths(resolve(cfg["real"]["root"]))]
-    head = NoiseBank([r[: int(len(r) * frac)] for r in recs])
-    tail = NoiseBank([r[int(len(r) * frac) :] for r in recs])
-    return {"train": head, "val": head, "test": tail}
-
-
-def sample_seed(base_seed: int, split: str, i: int) -> int:
-    return base_seed * 10_000_000 + SPLIT_OFFSET[split] + i
+from leakloc.sim.simulator import (
+    REFLECTION_HEAVY,
+    SPLIT_OFFSET,
+    NoiseBank,
+    PipeSimulator,
+    noise_banks,
+    reflection_ratio,
+    sample_scenario,
+    sample_seed,
+)
 
 
 def generate(cfg, split: str, n: int, banks) -> tuple[np.ndarray, pd.DataFrame]:

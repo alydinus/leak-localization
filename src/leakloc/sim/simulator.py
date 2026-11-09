@@ -20,12 +20,28 @@ from dataclasses import asdict, dataclass, field
 import numpy as np
 from scipy import fft as sfft
 
+from ..config import resolve
+from ..data.dataset import background_noise_paths, load_raw
 from ..data.preprocess import band_power
 from ..physics import MATERIALS, WATER_BULK_MODULUS, fluid_wave_speed, position_to_tdoa
 
 MATERIAL_WEIGHTS = {"pvc": 0.35, "pe": 0.2, "cast_iron": 0.2, "ductile_iron": 0.15, "steel": 0.1}
 REFLECTION_REF_HZ = 300.0  # frequency at which reflection strength is summarized
 REFLECTION_HEAVY = 0.4  # strongest reflection / direct amplitude above this -> "heavy"
+SPLIT_OFFSET = {"train": 0, "val": 1_000_000, "test": 2_000_000}
+
+
+def sample_seed(base_seed: int, split: str, i: int) -> int:
+    return base_seed * 10_000_000 + SPLIT_OFFSET[split] + i
+
+
+def noise_banks(cfg: dict) -> dict[str, NoiseBank]:
+    """Background noise split in time: the head goes to train/val, the tail to test."""
+    frac = cfg["synthetic"]["noise_train_fraction"]
+    recs = [load_raw(p) for p in background_noise_paths(resolve(cfg["real"]["root"]))]
+    head = NoiseBank([r[: int(len(r) * frac)] for r in recs])
+    tail = NoiseBank([r[int(len(r) * frac) :] for r in recs])
+    return {"train": head, "val": head, "test": tail}
 
 
 @dataclass

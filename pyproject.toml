@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leakloc"
-version = "0.2.0"
+version = "0.3.0"
 description = "Water pipeline leak localization with hydrophone pairs: GCC baselines, simulator, Deep-GCC"
 requires-python = ">=3.10"
 
