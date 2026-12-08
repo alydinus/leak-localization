@@ -7,6 +7,12 @@ name = "leakloc"
 version = "0.3.0"
 description = "Water pipeline leak localization with hydrophone pairs: GCC baselines, simulator, Deep-GCC"
 requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "scipy>=1.13", "pandas>=2.2", "matplotlib>=3.9", "PyYAML>=6.0"]
+
+[project.optional-dependencies]
+deep = ["torch>=2.6"]
+report = ["reportlab>=4"]
+test = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

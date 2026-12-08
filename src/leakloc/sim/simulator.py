@@ -37,8 +37,12 @@ def sample_seed(base_seed: int, split: str, i: int) -> int:
 
 def noise_banks(cfg: dict) -> dict[str, NoiseBank]:
     """Background noise split in time: the head goes to train/val, the tail to test."""
+    if "real" not in cfg["synthetic"]["noise_kinds"]:
+        return {split: None for split in SPLIT_OFFSET}
     frac = cfg["synthetic"]["noise_train_fraction"]
     recs = [load_raw(p) for p in background_noise_paths(resolve(cfg["real"]["root"]))]
+    if not recs:
+        raise FileNotFoundError("Real background noise is missing. Download Hydrophone data or use configs/submission.yaml.")
     head = NoiseBank([r[: int(len(r) * frac)] for r in recs])
     tail = NoiseBank([r[int(len(r) * frac) :] for r in recs])
     return {"train": head, "val": head, "test": tail}
@@ -181,8 +185,12 @@ class NoiseBank:
 
 
 def _colored_noise(rng, n, kind, noise_bank, fs):
-    if kind == "real" and noise_bank is not None:
+    if kind == "real":
+        if noise_bank is None or not noise_bank.recordings:
+            raise ValueError("Real noise requested without a nonempty NoiseBank")
         return noise_bank.sample(rng, n)
+    if kind not in ("white", "pink"):
+        raise ValueError(f"Unknown noise kind: {kind}")
     w = rng.standard_normal(n)
     if kind == "pink":
         W = np.fft.rfft(w)

@@ -173,14 +173,19 @@ def train_deep_gcc(
     bound_train = (meta_train["spacing"] / meta_train["c"]).to_numpy(dtype=np.float32)
 
     # Load real train & val (strictly respecting group split)
-    cat = pd.read_csv(resolve("data/processed/catalog.csv"))
-    Xr_train, rmeta_train = load_real_split(cfg, "train", cat)
-    Xr_val, rmeta_val = load_real_split(cfg, "val", cat)
-    D_real, c_real = real_setup(cfg)
-    max_tau_real = float(D_real / c_real)
-
-    real_leak_train = torch.from_numpy(Xr_train[rmeta_train.is_leak].astype(np.float32))
-    real_nl_train = torch.from_numpy(Xr_train[~rmeta_train.is_leak].astype(np.float32))
+    use_real = bool(dcfg.get("use_real", True))
+    if not use_real and n_ft_epochs:
+        raise ValueError("Real fine-tuning requires use_real=true and the Hydrophone dataset")
+    if n_epochs < 1 or samples_per_epoch < 1 or batch_size < 1:
+        raise ValueError("epochs, samples_per_epoch and batch_size must be positive")
+    if use_real:
+        cat = pd.read_csv(resolve("data/processed/catalog.csv"))
+        Xr_train, rmeta_train = load_real_split(cfg, "train", cat)
+        Xr_val, rmeta_val = load_real_split(cfg, "val", cat)
+        D_real, c_real = real_setup(cfg)
+        max_tau_real = float(D_real / c_real)
+        real_leak_train = torch.from_numpy(Xr_train[rmeta_train.is_leak].astype(np.float32))
+        real_nl_train = torch.from_numpy(Xr_train[~rmeta_train.is_leak].astype(np.float32))
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
     total_steps = max(1, n_epochs + n_ft_epochs)
@@ -193,13 +198,15 @@ def train_deep_gcc(
     def eval_val(ep: int, phase: str, train_loss: float, elapsed: float) -> dict:
         syn_df = evaluate_model_synthetic(model, X_val, meta_val, batch_size=256, device=device)
         syn_stats = summarize_errors(syn_df["err_m"], prefix="val_syn_")
-        real_df = evaluate_model_real(model, Xr_val, rmeta_val, cfg, batch_size=256, device=device)
-        real_stats = summarize_errors(real_df[real_df.is_leak]["err_m"], prefix="val_real_")
+        real_stats = {}
+        if use_real:
+            real_df = evaluate_model_real(model, Xr_val, rmeta_val, cfg, batch_size=256, device=device)
+            real_stats = summarize_errors(real_df[real_df.is_leak]["err_m"], prefix="val_real_")
         # Composite validation criterion: synthetic p90 + synthetic median + real val median
         score = (
             0.35 * syn_stats["val_syn_p90_m"]
             + 1.5 * syn_stats["val_syn_median_m"]
-            + 0.65 * real_stats["val_real_median_m"]
+            + 0.65 * real_stats.get("val_real_median_m", 0.0)
         )
         row = {
             "epoch": ep,
@@ -221,7 +228,7 @@ def train_deep_gcc(
         print(
             f"[Epoch 00 | init] val_syn_med={row0['val_syn_median_m']:.4f}m "
             f"val_syn_p90={row0['val_syn_p90_m']:.3f}m "
-            f"val_real_med={row0['val_real_median_m']:.3f}m"
+            f"real_validation={use_real}"
         )
 
     # Stage 1: Pretrain on synthetic train with coherence/interferer augmentations (Weeks 6-7)
@@ -268,7 +275,7 @@ def train_deep_gcc(
                 f"[Epoch {ep:02d} | pretrain] loss={row['train_loss']:.4f} "
                 f"val_syn_med={row['val_syn_median_m']:.4f}m "
                 f"val_syn_p90={row['val_syn_p90_m']:.3f}m "
-                f"val_real_med={row['val_real_median_m']:.3f}m ({row['elapsed_s']:.1f}s)"
+                f"real_validation={use_real} ({row['elapsed_s']:.1f}s)"
             )
 
     # Stage 2: Hybrid fine-tuning (50% synthetic + 50% time-shifted real train windows)

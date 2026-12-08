@@ -1,0 +1,65 @@
+Generated train: 1500 pairs
+Generated val: 300 pairs
+Generated test: 600 pairs
+[Epoch 00 | init] val_syn_med=0.0122m val_syn_p90=6.216m real_validation=False
+[Epoch 01 | pretrain] loss=4.9889 val_syn_med=0.0102m val_syn_p90=3.402m real_validation=False (11.2s)
+[Epoch 02 | pretrain] loss=2.9139 val_syn_med=0.0095m val_syn_p90=4.701m real_validation=False (11.3s)
+[Epoch 03 | pretrain] loss=2.5873 val_syn_med=0.0135m val_syn_p90=5.480m real_validation=False (11.2s)
+[Epoch 04 | pretrain] loss=2.4683 val_syn_med=0.0194m val_syn_p90=4.687m real_validation=False (11.5s)
+[Epoch 05 | pretrain] loss=2.4555 val_syn_med=0.0223m val_syn_p90=4.705m real_validation=False (11.5s)
+[Epoch 06 | pretrain] loss=2.4814 val_syn_med=0.0223m val_syn_p90=4.708m real_validation=False (12.3s)
+{
+  "metrics": {
+    "cc": {
+      "median_m": 0.008053964064139052,
+      "p90_m": 0.1015025956475012,
+      "mean_m": 1.2273948960469883,
+      "within_1m": 0.9083333333333333,
+      "n": 600
+    },
+    "phat": {
+      "median_m": 0.022088471301487722,
+      "p90_m": 14.497152222169301,
+      "mean_m": 3.358341036950303,
+      "within_1m": 0.765,
+      "n": 600
+    },
+    "scot": {
+      "median_m": 0.01922733652875186,
+      "p90_m": 13.539223455322569,
+      "mean_m": 3.0236312376729977,
+      "within_1m": 0.79,
+      "n": 600
+    },
+    "deep_gcc": {
+      "median_m": 0.010389812085767502,
+      "p90_m": 4.23730499072916,
+      "mean_m": 1.6632772711768835,
+      "within_1m": 0.8816666666666667,
+      "n": 600
+    }
+  },
+  "best_epoch": 1,
+  "latency": {
+    "cc": {
+      "median_ms": 0.5814500000269618,
+      "p95_ms": 1.0705800007599457,
+      "repeats": 50
+    },
+    "phat": {
+      "median_ms": 0.5737500005125185,
+      "p95_ms": 0.7545549997303166,
+      "repeats": 50
+    },
+    "scot": {
+      "median_ms": 0.6619000005230191,
+      "p95_ms": 0.8000750006431189,
+      "repeats": 50
+    },
+    "deep_gcc": {
+      "median_ms": 7.655549999071809,
+      "p95_ms": 9.541369999715243,
+      "repeats": 50
+    }
+  }
+}

@@ -42,6 +42,15 @@ def gcc(
     """
     if weighting not in WEIGHTINGS:
         raise ValueError(f"unknown weighting {weighting!r}; choose from {WEIGHTINGS}")
+    x1, x2 = np.asarray(x1), np.asarray(x2)
+    if x1.shape != x2.shape or x1.ndim == 0 or x1.shape[-1] < 2:
+        raise ValueError("channels must have matching shapes and at least two samples")
+    if not np.isfinite(fs) or fs <= 0:
+        raise ValueError("fs must be positive and finite")
+    if max_tau is not None and (not np.isfinite(max_tau) or max_tau < 0):
+        raise ValueError("max_tau must be nonnegative and finite")
+    if not (np.isfinite(x1).all() and np.isfinite(x2).all()):
+        raise ValueError("channels must contain finite samples")
     n = x1.shape[-1]
     nfft = sfft.next_fast_len(2 * n)
     X1, X2 = _spectra(x1, x2, nfft)
@@ -64,7 +73,8 @@ def gcc(
 
     r = sfft.irfft(G, nfft, axis=-1)
     max_lag = n - 1 if max_tau is None else min(n - 1, int(np.ceil(max_tau * fs)))
-    r = np.concatenate([r[..., -max_lag:], r[..., : max_lag + 1]], axis=-1)
+    r = (r[..., :1] if max_lag == 0 else
+         np.concatenate([r[..., -max_lag:], r[..., : max_lag + 1]], axis=-1))
     lags = np.arange(-max_lag, max_lag + 1) / fs
     return lags, r
 

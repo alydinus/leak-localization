@@ -1,0 +1,90 @@
+seed: 42
+signal:
+  fs: 8000
+  band:
+  - 100
+  - 2000
+  filter_order: 4
+  window: 4096
+  hop: 2048
+real:
+  root: data/raw/Hydrophone
+  sensor_spacing_m: 20.0
+  material: pvc_150_sch80
+split:
+  train:
+  - BR_CC
+  - BR_GL
+  - LO_LC
+  - LO_OL
+  - BR_NL
+  val:
+  - BR_LC
+  - LO_CC
+  test:
+  - BR_OL
+  - LO_GL
+  - LO_NL
+synthetic:
+  out_dir: data/synthetic_submission
+  n_train: 1500
+  n_val: 300
+  n_test: 600
+  spacing_m:
+  - 10.0
+  - 60.0
+  snr_db:
+  - -10.0
+  - 20.0
+  noise_kinds:
+  - white
+  - pink
+  noise_train_fraction: 0.6
+baseline:
+  methods:
+  - cc
+  - phat
+  - scot
+  snr_sweep:
+  - -10
+  - 20
+  - 2
+  sweep_scenarios: 300
+  latency_windows: 200
+  c_scale:
+  - 0.8
+  - 0.85
+  - 0.9
+  - 0.95
+  - 1.0
+  - 1.05
+  - 1.1
+  - 1.15
+  - 1.2
+deep_gcc:
+  out_dir: results/submission
+  time_channels: 2
+  time_kernel: 15
+  spec_hidden: 16
+  spec_masks: 2
+  spec_stride: 8
+  lag_hidden: 16
+  lag_kernel: 7
+  lag_blocks: 3
+  lag_stride: 2
+  soft_window_radius: 4
+  soft_temp: 12.0
+  batch_size: 64
+  epochs: 6
+  finetune_epochs: 0
+  lr: 0.003
+  finetune_lr: 0.0008
+  weight_decay: 0.0001
+  sigma_samples: 1.5
+  huber_delta_ms: 0.5
+  reg_weight: 0.5
+  swap_prob: 0.5
+  coherence_drop_prob: 0.5
+  interferer_prob: 0.35
+  gain_jitter_db: 2.0
+  use_real: false

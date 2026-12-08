@@ -1,82 +1,62 @@
-# Leak localization with hydrophone pairs — Deep-GCC + TDOA
+# Leak localization with hydrophone pairs
 
-Locate leaks on municipal water pipes to within 1 m from the time difference of arrival (TDOA) of leak noise at
-two hydrophones. Classical GCC baselines, a pipe-acoustics simulator with known leak positions, and (Phase 3)
-a 1-D CNN–enhanced cross-correlation (Deep-GCC) for MCU deployment.
+Author: **Alykulov Alydin** | Group: **COMSE-23** | Course: **AI**  
+Instructor: **Dr. Tauheed Khan** | Submission: **8 December 2026**
 
-Student: Alydin Alykulov · Smart Cities & Infrastructure · 2 Nov 2026 – 5 Feb 2027
+Working Python simulation, classical GCC baselines, a trained Deep-GCC model, and a stereo-WAV localization demo. This estimates the location of an assumed leak; it is not a leak-presence detector or deployed sensor system.
 
-## Status
+## Start (Windows, Python 3.13)
 
-| Phase | Weeks | State |
-|---|---|---|
-| 1 Foundations | 1–2 | done: literature table, env, data pipeline, EDA, proposal (M1 awaiting supervisor approval) |
-| 2 Baseline & simulation | 3–5 | done: simulator + validation, CC/PHAT/SCOT baseline, baseline report (M2) |
-| 3 Deep-GCC | 6–8 | next |
-| 4 Edge deployment | 9–11 | — |
-| 5 Validation & delivery | 12–14 | — |
-
-## Layout
-
-```
-configs/default.yaml        all settings (seed, band, window, split groups, simulator ranges)
-src/leakloc/
-  physics.py                wave speed per material, TDOA <-> position
-  data/dataset.py           .raw loader, catalog, windowing (Aghashahi et al. 2023)
-  data/preprocess.py        band-pass, resampling, framing, pair alignment
-  data/split.py             split by topology x leak-type group
-  data/snr.py               in-band SNR of real leaks vs matched no-leak takes
-  sim/simulator.py          leak source, delay, attenuation, reflections, noise at set SNR
-  tdoa/gcc.py               CC / PHAT / SCOT / Roth GCC, sub-sample peak
-  tdoa/baseline.py          taper -> filter -> GCC -> peak -> position, per-stage timing
-  eval/                     metrics, SNR threshold, evaluation helpers
-  tracking.py               runs/ JSON + MLflow (sqlite:///mlflow.db)
-scripts/                    prepare_data, generate_synthetic, validate_simulator,
-                            run_baseline, evaluate_baseline, md2pdf
-notebooks/01_eda.ipynb      executed EDA
-docs/                       literature review, proposal (+PDF), weekly progress notes
-reports/                    baseline report (+PDF), figures
-results/                    metrics JSON/CSV (per-window results are regenerated, not committed)
-tests/                      pytest: GCC delay recovery, geometry, simulator labels and SNR
-```
-
-## Reproduce (Windows, Python 3.13)
-
-```bash
+```powershell
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m pip install -e .
+.\.venv\Scripts\python -m pip install -r requirements-submission.txt
+.\.venv\Scripts\python -m pip install -e .
+.\.venv\Scripts\python scripts/demo.py
 ```
 
-Download `Hydrophone.zip` from Mendeley Data 10.17632/tbrnp6vrnj.1 into `data/raw/` and extract it, so that
-`data/raw/Hydrophone/{Branched,Looped,Background Noise}` exist. SHA-256 of the zip:
-`d070b62306e1146072bc6929c64203af95e2a1df21a52ce6d93fe1a75395a38d`.
+The included example and checkpoint run without a data download or retraining. On Linux use `.venv/bin/python`. The pinned dependency set was installed in a fresh environment and passed `pip check`.
 
-```bash
-.venv/Scripts/python -m pytest
-.venv/Scripts/python scripts/prepare_data.py        # catalog, split, data card
-.venv/Scripts/python scripts/generate_synthetic.py  # 10k/1k/2k synthetic pairs (~45 s, 193 MB)
-.venv/Scripts/python scripts/validate_simulator.py  # label check, spectra, reflections
-.venv/Scripts/python scripts/run_baseline.py        # CC / PHAT / SCOT on synthetic + real test
-.venv/Scripts/python scripts/evaluate_baseline.py   # SNR sweep, c sensitivity, latency, failures
-.venv/Scripts/python -m nbconvert --to notebook --execute --inplace notebooks/01_eda.ipynb
-.venv/Scripts/python scripts/md2pdf.py docs/proposal.md reports/baseline_report.md
+## Reproduce the experiment
+
+```powershell
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python scripts/run_submission.py
+.\.venv\Scripts\python scripts/build_report.py
 ```
 
-Every result comes from seed 42 in `configs/default.yaml`. Synthetic sample *i* of a split comes from seed
-`42·10⁷ + offset(split) + i`. Test data is never used for tuning.
+The runner generates 1,500 training / 300 validation / 600 test pairs, trains for six epochs, selects on validation only, and writes evidence into `results/submission/`. It uses 2 CPU threads. Installation requires internet; execution is offline. `requirements-lock.txt` records the complete tested clean environment.
 
-## Conventions
+## Current measured results
 
-Sensor 1 sits at x = 0 and sensor 2 at x = D. τ = t₂ − t₁. The leak distance from sensor 1 is d = (D − c·τ)/2.
+Synthetic data only, seed 42, calibrated simulator wave speed:
 
-## Baseline results (M2)
+| Method | Median error (m) | p90 (m) | Within 1 m |
+|---|---:|---:|---:|
+| CC | 0.0081 | 0.102 | 90.8% |
+| PHAT | 0.0221 | 14.497 | 76.5% |
+| SCOT | 0.0192 | 13.539 | 79.0% |
+| Deep-GCC | 0.0104 | 4.237 | 88.2% |
 
-| | CC | PHAT | SCOT |
-|---|---|---|---|
-| Synthetic test median / p90 (m) | 0.008 / 1.00 | 0.015 / 10.4 | 0.014 / 10.0 |
-| Synthetic SNR threshold (median ≤ 1 m) | −8 dB | −6 dB | −6 dB |
-| Real test median (m) | 2.32 | 1.41 | 1.36 |
-| PC latency per window (ms) | 0.52 | 0.55 | 0.64 |
+**CC performs best in the current simulation.** Deep-GCC improves on PHAT and SCOT. Epoch 1 was selected, not the final epoch. These are not field accuracy claims. See the report for mean error, nominal-speed sensitivity, timing, and limitations.
 
-Details: `reports/baseline_report.pdf`.
+## Own stereo WAV
+
+```powershell
+.\.venv\Scripts\python scripts/localize_wav.py pair.wav --spacing 30 --speed 470 --method cc
+```
+
+Use synchronized stereo audio at 8 kHz, at least 4096 samples. Supply actual sensor spacing (m) and calibrated wave speed (m/s), not arbitrary values from this example. `--method deep_gcc` loads the included model. The output CSV contains window time, delay and position. Microphone capture and leak-presence decisions are outside this CLI.
+
+## Submission
+
+- `submission/Leak_Localization_Report.pdf`: eight-page report with all six required sections.
+- `submission/Leak_Localization_Presentation.pptx` & `submission/Leak_Localization_Presentation.pdf`: 12-slide MidTerm evaluation presentation.
+- `results/submission/`: checkpoint, sample WAV, full predictions, history, figures and configuration/version evidence.
+- `scripts/build_report.py`: reproducible report source.
+- `scripts/build_presentation.py`: reproducible presentation source.
+
+## Original research workflow
+
+The original workflow is retained in `docs/README_before_submission.md` and `configs/default.yaml`. It requires the external Hydrophone dataset: https://data.mendeley.com/datasets/tbrnp6vrnj/1 (CC BY 4.0). Download and extract it as described there before running real-data scripts. Historical reports and progress notes remain archival: their numerical results were not revalidated in this submission and future-dated notes are not evidence of completed deployment. Current report results use only `configs/submission.yaml` and `results/submission/`.
+
+Geometry: sensor 1 at zero, sensor 2 at D; tau = t2 - t1; x = (D - c*tau)/2. The simulator simplifies propagation and assumes one stationary source. Field tests, multiple seeds, uncertainty estimates, leak/no-leak controls, live acquisition and MCU deployment remain future validation work.
